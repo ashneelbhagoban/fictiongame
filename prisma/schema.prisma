@@ -1,0 +1,67 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Story {
+  id          Int      @id @default(autoincrement())
+  title       String
+  summary     String   @default("")
+  published   Boolean  @default(false)
+  startSceneId Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  scenes       Scene[]        @relation("StoryScenes")
+  startScene   Scene?         @relation("StoryStart", fields: [startSceneId], references: [id], onDelete: SetNull)
+  playthroughs Playthrough[]  @relation("PlayStory")
+}
+
+model Scene {
+  id        Int      @id @default(autoincrement())
+  storyId   Int
+  title     String
+  body      String
+  isEnding  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  story       Story         @relation("StoryScenes", fields: [storyId], references: [id], onDelete: Cascade)
+  startOf     Story[]       @relation("StoryStart")
+  choicesOut  Choice[]      @relation("ChoiceFrom")
+  choicesIn   Choice[]      @relation("ChoiceTo")
+  playthroughs Playthrough[] @relation("PlayScene")
+
+  @@unique([storyId, title])
+}
+
+model Choice {
+  id          Int      @id @default(autoincrement())
+  text        String
+  fromSceneId Int
+  toSceneId   Int
+  createdAt   DateTime @default(now())
+
+  from Scene @relation("ChoiceFrom", fields: [fromSceneId], references: [id], onDelete: Cascade)
+  to   Scene @relation("ChoiceTo", fields: [toSceneId], references: [id], onDelete: Cascade)
+
+  @@unique([fromSceneId, text])
+  @@index([toSceneId])
+}
+
+model Playthrough {
+  id             Int      @id @default(autoincrement())
+  storyId        Int
+  currentSceneId Int
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  story        Story @relation("PlayStory", fields: [storyId], references: [id], onDelete: Cascade)
+  currentScene Scene @relation("PlayScene", fields: [currentSceneId], references: [id], onDelete: Cascade)
+
+  @@index([storyId])
+}
