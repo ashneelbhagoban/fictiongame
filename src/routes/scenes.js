@@ -33,9 +33,7 @@ router.get("/stories/:id/scenes", asyncHandler(async (req, res) => {
     where: { storyId },
     orderBy: { id: "asc" },
     include: {
-      _count: {
-        select: { choicesOut: true }
-      }
+      _count: { select: { choicesOut: true } }
     }
   });
 
@@ -48,16 +46,8 @@ router.get("/stories/:id/scenes", asyncHandler(async (req, res) => {
 router.post("/stories/:id/scenes", asyncHandler(async (req, res) => {
   const storyId = parseId(req.params.id);
 
-  const title = readString(req.body, "title", {
-    min: 1,
-    max: 100
-  });
-
-  const body = readString(req.body, "body", {
-    min: 1,
-    max: 5000
-  });
-
+  const title = readString(req.body, "title", { min: 1, max: 100 });
+  const body = readString(req.body, "body", { min: 1, max: 5000 });
   const isEnding = readBool(req.body, "isEnding", false);
 
   const scene = await prisma.$transaction(async (tx) => {
@@ -71,12 +61,7 @@ router.post("/stories/:id/scenes", asyncHandler(async (req, res) => {
     await markUnpublishedIfStructural(tx, storyId);
 
     return tx.scene.create({
-      data: {
-        storyId,
-        title,
-        body,
-        isEnding
-      }
+      data: { storyId, title, body, isEnding }
     });
   });
 
@@ -92,9 +77,7 @@ router.get("/:id", asyncHandler(async (req, res) => {
       choicesOut: {
         orderBy: { id: "asc" },
         include: {
-          to: {
-            select: { title: true }
-          }
+          to: { select: { title: true } }
         }
       },
       _count: {
@@ -108,12 +91,7 @@ router.get("/:id", asyncHandler(async (req, res) => {
 
   if (!scene) throw notFound("scene not found");
 
-  const {
-    choicesOut,
-    _count,
-    startOf,
-    ...sceneData
-  } = scene;
+  const { choicesOut, _count, startOf, ...sceneData } = scene;
 
   res.json({
     ...sceneData,
@@ -134,11 +112,7 @@ router.patch("/:id", asyncHandler(async (req, res) => {
   const body = safeBody(req.body);
   const data = {};
 
-  const title = readOptionalString(body, "title", {
-    min: 1,
-    max: 100
-  });
-
+  const title = readOptionalString(body, "title", { min: 1, max: 100 });
   const sceneBody = readOptionalString(body, "body", {
     min: 1,
     max: 5000
@@ -147,27 +121,37 @@ router.patch("/:id", asyncHandler(async (req, res) => {
   if (title !== undefined) data.title = title;
   if (sceneBody !== undefined) data.body = sceneBody;
 
+  let requestedEnding;
+
   if ("isEnding" in body) {
-    data.isEnding = readBool(body, "isEnding");
+    requestedEnding = readBool(body, "isEnding");
   }
 
-  if (Object.keys(data).length === 0) {
+  if (Object.keys(data).length === 0 && requestedEnding === undefined) {
     throw badRequest("invalid input", {
       body: "provide at least one supported field"
     });
   }
 
-  const structural = "isEnding" in data;
-
   const scene = await prisma.$transaction(async (tx) => {
     const current = await tx.scene.findUnique({
       where: { id },
-      select: { storyId: true }
+      select: {
+        storyId: true,
+        isEnding: true
+      }
     });
 
     if (!current) throw notFound("scene not found");
 
-    if (structural) {
+    if (requestedEnding !== undefined) {
+      data.isEnding = requestedEnding;
+    }
+
+    if (
+      requestedEnding !== undefined &&
+      requestedEnding !== current.isEnding
+    ) {
       await markUnpublishedIfStructural(tx, current.storyId);
     }
 
@@ -193,9 +177,7 @@ router.delete("/:id", asyncHandler(async (req, res) => {
 
     await markUnpublishedIfStructural(tx, scene.storyId);
 
-    await tx.scene.delete({
-      where: { id }
-    });
+    await tx.scene.delete({ where: { id } });
   });
 
   res.status(204).end();

@@ -1,10 +1,7 @@
 
 import { Router } from "express";
 import { prisma } from "../db.js";
-import {
-  badRequest,
-  notFound
-} from "../errors.js";
+import { badRequest, notFound } from "../errors.js";
 import { asyncHandler } from "../asyncHandler.js";
 import {
   parseId,
@@ -55,9 +52,7 @@ router.get("/", asyncHandler(async (req, res) => {
       take,
       orderBy: { id: "desc" },
       include: {
-        _count: {
-          select: { scenes: true }
-        }
+        _count: { select: { scenes: true } }
       }
     }),
     prisma.story.count({ where })
@@ -76,11 +71,7 @@ router.get("/", asyncHandler(async (req, res) => {
 }));
 
 router.post("/", asyncHandler(async (req, res) => {
-  const title = readString(req.body, "title", {
-    min: 1,
-    max: 100
-  });
-
+  const title = readString(req.body, "title", { min: 1, max: 100 });
   const summary = readOptionalString(req.body, "summary", {
     min: 0,
     max: 500
@@ -102,9 +93,7 @@ router.get("/:id", asyncHandler(async (req, res) => {
       scenes: {
         orderBy: { id: "asc" },
         include: {
-          _count: {
-            select: { choicesOut: true }
-          }
+          _count: { select: { choicesOut: true } }
         }
       }
     }
@@ -128,16 +117,8 @@ router.patch("/:id", asyncHandler(async (req, res) => {
   const body = safeBody(req.body);
   const data = {};
 
-  const title = readOptionalString(body, "title", {
-    min: 1,
-    max: 100
-  });
-
-  const summary = readOptionalString(body, "summary", {
-    min: 0,
-    max: 500
-  });
-
+  const title = readOptionalString(body, "title", { min: 1, max: 100 });
+  const summary = readOptionalString(body, "summary", { min: 0, max: 500 });
   const startSceneId = readNullableId(body, "startSceneId");
 
   if (title !== undefined) data.title = title;
@@ -149,7 +130,6 @@ router.patch("/:id", asyncHandler(async (req, res) => {
         published: "use POST /publish to publish a story"
       });
     }
-
     data.published = false;
   }
 
@@ -179,12 +159,18 @@ router.patch("/:id", asyncHandler(async (req, res) => {
   const story = await prisma.$transaction(async (tx) => {
     const current = await tx.story.findUnique({
       where: { id },
-      select: { id: true }
+      select: {
+        id: true,
+        startSceneId: true
+      }
     });
 
     if (!current) throw notFound("story not found");
 
-    if (startSceneId !== undefined) {
+    if (
+      startSceneId !== undefined &&
+      startSceneId !== current.startSceneId
+    ) {
       await markUnpublishedIfStructural(tx, id);
     }
 
@@ -199,17 +185,13 @@ router.patch("/:id", asyncHandler(async (req, res) => {
 
 router.post("/:id/publish", asyncHandler(async (req, res) => {
   const id = parseId(req.params.id);
-  const story = await publishStory(id);
-
-  res.json(story);
+  res.json(await publishStory(id));
 }));
 
 router.delete("/:id", asyncHandler(async (req, res) => {
   const id = parseId(req.params.id);
 
-  await prisma.story.delete({
-    where: { id }
-  });
+  await prisma.story.delete({ where: { id } });
 
   res.status(204).end();
 }));
