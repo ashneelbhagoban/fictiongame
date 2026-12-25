@@ -1,0 +1,26 @@
+{
+  "name": "interactive-fiction",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "prisma generate && prisma migrate deploy && node prisma/seed.js",
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test --test-concurrency=1",
+    "seed": "node prisma/seed.js",
+    "seed:reset": "node prisma/seed.js --reset"
+  },
+  "dependencies": {
+    "@prisma/adapter-better-sqlite3": "7.0.0",
+    "@prisma/client": "7.0.0",
+    "better-sqlite3": "12.4.1",
+    "express": "5.1.0"
+  },
+  "devDependencies": {
+    "prisma": "7.0.0"
+  }
+}
