@@ -19,7 +19,7 @@ function safeBody(body) {
     : {};
 }
 
-router.get("/stories/:id/scenes", asyncHandler(async (req, res) => {
+router.get("/:id/scenes", asyncHandler(async (req, res) => {
   const storyId = parseId(req.params.id);
 
   const story = await prisma.story.findUnique({
@@ -43,7 +43,7 @@ router.get("/stories/:id/scenes", asyncHandler(async (req, res) => {
   })));
 }));
 
-router.post("/stories/:id/scenes", asyncHandler(async (req, res) => {
+router.post("/:id/scenes", asyncHandler(async (req, res) => {
   const storyId = parseId(req.params.id);
 
   const title = readString(req.body, "title", { min: 1, max: 100 });

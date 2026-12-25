@@ -19,8 +19,12 @@ const databasePath = path.join(
 process.env.DATABASE_URL = `file:${databasePath}`;
 
 execFileSync(
-  "npx",
-  ["prisma", "migrate", "deploy"],
+  process.execPath,
+  [
+    path.join(projectRoot, "node_modules", "prisma", "build", "index.js"),
+    "migrate",
+    "deploy"
+  ],
   {
     cwd: projectRoot,
     env: { ...process.env },

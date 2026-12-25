@@ -18,6 +18,14 @@ function getBody(body) {
 
 export function parseId(value, name = "id") {
   if (
+    typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value > 0
+  ) {
+    return value;
+  }
+
+  if (
     typeof value !== "string" ||
     !/^[1-9]\d*$/.test(value)
   ) {

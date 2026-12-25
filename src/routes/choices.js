@@ -20,7 +20,7 @@ function safeBody(body) {
     : {};
 }
 
-router.post("/scenes/:id/choices", asyncHandler(async (req, res) => {
+router.post("/:id/choices", asyncHandler(async (req, res) => {
   const fromSceneId = parseId(req.params.id);
 
   const text = readString(req.body, "text", {

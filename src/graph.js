@@ -18,6 +18,15 @@ export function analyzeGraph({ startSceneId, scenes, choices }) {
 
   const deadEnds = sortedScenes
     .filter((scene) => {
+      if (
+        startSceneId !== null &&
+        startSceneId !== undefined &&
+        sceneIds.has(startSceneId) &&
+        scene.id === startSceneId
+      ) {
+        return false;
+      }
+
       return (
         !scene.isEnding &&
         adjacency.get(scene.id).length === 0
